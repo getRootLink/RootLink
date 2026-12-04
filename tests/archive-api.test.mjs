@@ -122,6 +122,75 @@ test('forged user_id is rejected after token verification and does not touch arc
   assert.match(calls[0].url, /\/auth\/v1\/user$/);
 });
 
+test('two verified accounts cannot forge archive ownership or read each other latest snapshot', async () => {
+  setConfiguredEnv();
+  const accounts = {
+    'token-alice': {
+      id: 'user-alice',
+      email: 'alice@example.com',
+      email_confirmed_at: '2026-11-27T00:00:00.000Z'
+    },
+    'token-bob': {
+      id: 'user-bob',
+      email: 'bob@example.com',
+      email_confirmed_at: '2026-11-27T00:00:00.000Z'
+    }
+  };
+  const snapshots = [];
+
+  globalThis.fetch = async (url, options = {}) => {
+    const requestUrl = String(url);
+    if (requestUrl.endsWith('/auth/v1/user')) {
+      const token = options.headers?.Authorization?.replace(/^Bearer /, '');
+      return response(accounts[token] ?? {}, accounts[token] ? 200 : 401);
+    }
+    if (options.method === 'POST') {
+      snapshots.push(JSON.parse(options.body));
+      return response(null, 201);
+    }
+    const owner = new URL(requestUrl).searchParams.get('user_id').slice(3);
+    const owned = snapshots.filter((snapshot) => snapshot.user_id === owner);
+    return response(owned.length ? [{ data: owned.at(-1).data }] : []);
+  };
+
+  const forgedSave = makeRes();
+  await saveHandler(req({
+    token: 'token-alice',
+    body: { user_id: accounts['token-bob'].email, data: { account: 'alice', version: 99 } }
+  }), forgedSave);
+  assert.equal(forgedSave.result.statusCode, 403);
+  assert.deepEqual(forgedSave.result.body, { error: 'Archive owner mismatch' });
+  assert.equal(snapshots.length, 0);
+
+  const forgedLoad = makeRes();
+  await loadHandler(req({ token: 'token-bob', body: { user_id: accounts['token-alice'].email } }), forgedLoad);
+  assert.equal(forgedLoad.result.statusCode, 403);
+  assert.deepEqual(forgedLoad.result.body, { error: 'Archive owner mismatch' });
+
+  for (const [token, data] of [
+    ['token-alice', { account: 'alice', version: 1 }],
+    ['token-alice', { account: 'alice', version: 2 }],
+    ['token-bob', { account: 'bob', version: 1 }]
+  ]) {
+    const saved = makeRes();
+    await saveHandler(req({ token, body: { data } }), saved);
+    assert.equal(saved.result.statusCode, 200);
+  }
+
+  const aliceLoad = makeRes();
+  await loadHandler(req({ token: 'token-alice' }), aliceLoad);
+  assert.deepEqual(aliceLoad.result.body, { data: { account: 'alice', version: 2 } });
+
+  const bobLoad = makeRes();
+  await loadHandler(req({ token: 'token-bob' }), bobLoad);
+  assert.deepEqual(bobLoad.result.body, { data: { account: 'bob', version: 1 } });
+  assert.deepEqual(snapshots.map((snapshot) => snapshot.user_id), [
+    accounts['token-alice'].email,
+    accounts['token-alice'].email,
+    accounts['token-bob'].email
+  ]);
+});
+
 test('save uses the verified email in the archive body and succeeds', async () => {
   setConfiguredEnv();
   const calls = [];

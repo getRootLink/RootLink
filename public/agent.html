@@ -149,6 +149,13 @@
   .message.user .message-actions{padding-left:0;padding-right:38px;justify-content:flex-end;}
   .retry-btn{background:none;border:none;cursor:pointer;color:rgba(26,18,8,.25);font-size:.72rem;padding:.15rem .4rem;border-radius:3px;transition:all .15s;display:flex;align-items:center;gap:.25rem;font-family:'Noto Sans SC',sans-serif;}
   .retry-btn:hover{background:rgba(200,149,108,.1);color:var(--warm);}
+  .workspace-bar{display:flex;align-items:center;gap:.35rem;min-width:0;max-width:430px;}
+  .workspace-select{min-width:105px;max-width:165px;border:1px solid rgba(184,134,11,.22);border-radius:4px;background:rgba(255,255,255,.75);color:var(--ink);padding:.32rem .4rem;font:inherit;font-size:.72rem;}
+  .workspace-select:disabled,.workspace-btn:disabled{opacity:.45;cursor:not-allowed;}
+  .workspace-btn{border:1px solid rgba(184,134,11,.2);background:rgba(200,149,108,.08);color:var(--ink);border-radius:4px;cursor:pointer;font:inherit;font-size:.72rem;padding:.32rem .45rem;white-space:nowrap;}
+  .workspace-btn:hover{background:rgba(200,149,108,.18);}
+  .workspace-label{font-size:.68rem;color:var(--warm);white-space:nowrap;}
+  @media(max-width:850px){.logo-sub{display:none}.workspace-bar{order:5;width:100%;max-width:none}.header-right{flex-wrap:wrap;justify-content:flex-end;gap:.35rem}.workspace-select{flex:1;max-width:none}.status-dot{display:none}}
 </style>
 </head>
 <body>
@@ -170,6 +177,18 @@
   <img src="images/image_000.png" alt="RootLink" style="height:38px;object-fit:contain;">
   <div class="logo-sub" id="logoSub">RootLink · 打通全球华人的寻根连接网络</div>
   <div class="header-right">
+    <div class="workspace-bar" id="workspaceBar" aria-label="Workspace">
+      <span class="workspace-label" id="projectLabel">项目</span>
+      <select class="workspace-select" id="projectSelect" aria-label="项目" disabled></select>
+      <button class="workspace-btn" id="projectNewBtn" type="button">＋</button>
+      <button class="workspace-btn" id="projectRenameBtn" type="button">✎</button>
+      <button class="workspace-btn" id="projectDeleteBtn" type="button">×</button>
+      <span class="workspace-label" id="conversationLabel">对话</span>
+      <select class="workspace-select" id="conversationSelect" aria-label="对话" disabled></select>
+      <button class="workspace-btn" id="conversationNewBtn" type="button">＋</button>
+      <button class="workspace-btn" id="conversationRenameBtn" type="button">✎</button>
+      <button class="workspace-btn" id="conversationDeleteBtn" type="button">×</button>
+    </div>
     <button class="panel-toggle" onclick="toggleLanguage()" id="langBtn">中文</button>
     <button class="panel-toggle" onclick="togglePanel()" id="panelBtn">
       📋 寻根档案 <span class="badge" id="todoBadge"></span>
@@ -242,6 +261,9 @@
 var currentUser = null;
 var archiveLoadComplete = false;
 var difyConversationId = '';
+if (typeof document !== 'undefined' && document.addEventListener) {
+  window.workspaceScriptReady = new Promise(resolve => { window.__resolveWorkspaceScript = resolve; });
+}
 
 function archiveNotice(message) {
   let notice = document.getElementById('archive-status');
@@ -271,7 +293,9 @@ async function archiveHeaders() {
     if (error) throw error;
     if (session) {
       currentUser = session.user;
-      await loadFromServer();
+      if (window.workspaceScriptReady) await window.workspaceScriptReady;
+      if (typeof window.loadFromServer === 'function') await window.loadFromServer();
+      else await loadFromServer();
     }
   }).catch(() => {
     archiveNotice(currentLang === 'zh' ? '无法确认登录状态，请重新登录。' : 'Unable to check sign in. Please sign in again.');
@@ -337,7 +361,7 @@ async function saveToServer() {
   }
 }
   const API_URL = '/api/chat';
-  let currentLang = localStorage.getItem('rootlink_lang') || 'en';
+  var currentLang = localStorage.getItem('rootlink_lang') || 'en';
 
   const LANG = {
     en: {
@@ -416,9 +440,9 @@ async function saveToServer() {
   }
 
 
-  let sessionId = 'sess_' + Math.random().toString(36).substr(2,16);
-  let isLoading = false, conversationStarted = false, panelOpen = false;
-  let todos = [], familyInfo = {};
+  var sessionId = 'sess_' + Math.random().toString(36).substr(2,16);
+  var isLoading = false, conversationStarted = false, panelOpen = false;
+  var todos = [], familyInfo = {};
 
   function togglePanel() {
     panelOpen = !panelOpen;
@@ -660,8 +684,16 @@ async function saveToServer() {
     }
   }
 
-  function toggleTodo(i) { todos[i].done=!todos[i].done; updateTodoPanel(); updateBadge(); }
-  function deleteTodo(i) { todos.splice(i, 1); updateTodoPanel(); updateBadge(); }
+  function toggleTodo(i) {
+    if (window.workspacePure?.isBusy() || !todos[i]) return;
+    todos[i].done=!todos[i].done; updateTodoPanel(); updateBadge();
+    void window.saveToServer().catch(() => {});
+  }
+  function deleteTodo(i) {
+    if (window.workspacePure?.isBusy() || !todos[i]) return;
+    todos.splice(i, 1); updateTodoPanel(); updateBadge();
+    void window.saveToServer().catch(() => {});
+  }
 
   function addMessage(role, content, isHTML=false) {
     if (!conversationStarted) {
@@ -722,9 +754,14 @@ async function saveToServer() {
 
   async function sendMessage() {
     await archiveInitialization;
+    if (window.rootLinkWorkspace && (!window.rootLinkWorkspace.ready || window.rootLinkWorkspace.paused || window.rootLinkWorkspace.operationInFlight || window.rootLinkWorkspace.saveInFlight || window.rootLinkWorkspace.saveQueued || !window.rootLinkWorkspace.projectId || !window.rootLinkWorkspace.conversationId)) {
+      showError(currentLang === 'zh' ? '工作区尚未准备好，已暂停发送。' : 'Workspace is not ready; sending is paused.');
+      return;
+    }
     const input = document.getElementById('input');
     const text = input.value.trim();
     if (!text || isLoading) return;
+    const requestOwner = currentUser?.id;
     input.value=''; input.style.height='auto';
     isLoading=true; document.getElementById('sendBtn').disabled=true;
     addMessage('user', text);
@@ -736,6 +773,8 @@ async function saveToServer() {
         headers:await archiveHeaders(),
         body:JSON.stringify({text, session_id:sessionId, lang:currentLang,
           conversation_id:difyConversationId,
+          workspace_project_id:window.rootLinkWorkspace?.ready ? window.rootLinkWorkspace.projectId : null,
+          workspace_conversation_id:window.rootLinkWorkspace?.ready ? window.rootLinkWorkspace.conversationId : null,
           archive_context:{user_info:{surname:familyInfo['姓氏'] || '',location:familyInfo['祖籍'] || '',
             dialect:familyInfo['方言'] || '',migration_info:familyInfo['迁移'] || ''},todos}})
       });
@@ -777,6 +816,7 @@ async function saveToServer() {
       let sseBuffer = '';
       let streamCompleted = false;
       function acceptFrame(frame) {
+        if (currentUser?.id !== requestOwner) throw new Error('Sign-in changed');
         const raw = frame.split(/\r?\n/).filter(line => line.startsWith('data:'))
           .map(line => line.slice(5).trimStart()).join('\n');
         if (!raw || raw === '[DONE]') return;
@@ -808,6 +848,7 @@ async function saveToServer() {
       }
       try { while (true) {
         const {done, value} = await reader.read();
+        if (currentUser?.id !== requestOwner) { await reader.cancel(); throw new Error('Sign-in changed'); }
         if (done) break;
         sseBuffer += decoder.decode(value,{stream:true});
         let boundary;
@@ -853,7 +894,7 @@ async function saveToServer() {
       isLoading=false;
       document.getElementById('sendBtn').disabled=false;
       input.focus();
-      await saveToServer();
+      await window.saveToServer();
     }
   }
 
@@ -922,33 +963,34 @@ async function saveToServer() {
   document.getElementById('importFile')?.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    const workspace = window.rootLinkWorkspace;
+    const importTarget = workspace ? {
+      userId: currentUser?.id || null,
+      projectId: workspace.projectId,
+      conversationId: workspace.conversationId
+    } : null;
+    const importBlocked = () => typeof window.workspacePure?.canImport !== 'function' ||
+      !window.workspacePure.canImport(importTarget?.userId, importTarget?.projectId, importTarget?.conversationId);
+    if (importBlocked()) {
+      showError(currentLang === 'zh' ? '工作区正在处理请求，请稍候再导入。' : 'Workspace is busy or unavailable. Please try importing again.');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
+        if (importBlocked()) {
+          throw new Error(currentLang === 'zh' ? '工作区已切换或正在保存，请重试。' : 'Workspace changed or is still saving. Please try again.');
+        }
         const data = JSON.parse(reader.result);
         if (!data || typeof data !== 'object') throw new Error(t('invalidJSON'));
         if (!('familyInfo' in data) && !('todos' in data) && !('conversation' in data)) {
           throw new Error(t('invalidArchive'));
         }
-        familyInfo = data.familyInfo || {};
         difyConversationId = '';
-        todos = Array.isArray(data.todos) ? data.todos.map(t => ({ text: t.text, done: !!t.done })) : [];
-        updateInfoPanel(); updateTodoPanel(); updateBadge();
-        if (Array.isArray(data.conversation) && data.conversation.length) {
-          const messages = document.getElementById('messages');
-          messages.innerHTML = '';
-          document.getElementById('welcome').style.display = 'none';
-          messages.classList.add('visible');
-          conversationStarted = true;
-          data.conversation.forEach(item => {
-            const div = document.createElement('div');
-            div.className = `message ${item.role === 'user' ? 'user' : 'agent'}`;
-            div.innerHTML = `<div class="avatar ${item.role === 'user' ? 'user' : 'agent'}">${item.role === 'user' ? (currentLang==='zh'?'我':'ME') : (currentLang==='zh'?'向':'AI')}</div><div class="bubble">${item.html || ''}</div>`;
-            messages.appendChild(div);
-          });
-          messages.scrollTop = messages.scrollHeight;
-        }
+        if (typeof window.workspacePure?.renderConversation !== 'function') throw new Error('Workspace renderer unavailable');
+        window.workspacePure.renderConversation({ ...data, difyConversationId: '' });
         showError(t('importSuccess'));
+        if (typeof window.saveToServer === 'function') void window.saveToServer().catch(() => {});
       } catch (err) {
         showError(t('importFailed') + err.message);
       }
@@ -957,6 +999,10 @@ async function saveToServer() {
   });
 
   function resetConversation() {
+    if (window.rootLinkWorkspace && (window.rootLinkWorkspace.saveInFlight || window.rootLinkWorkspace.operationInFlight || window.isLoading)) {
+      showError(currentLang === 'zh' ? '当前请求或保存尚未完成，请稍候。' : 'A request or save is still in progress. Please wait.');
+      return;
+    }
     const ok = confirm(t('resetConfirm'));
     if (!ok) return;
     const messages = document.getElementById('messages');
@@ -973,9 +1019,11 @@ async function saveToServer() {
     Object.keys(sessionStorage).forEach(k => {
       if (k.startsWith('rootlink_prefill_sent_')) sessionStorage.removeItem(k);
     });
+    if (typeof saveToServer === 'function') void saveToServer().catch(() => {});
   }
 
   applyLanguage();
 </script>
+<script src="workspace.js"></script>
 </body>
 </html>

@@ -4,6 +4,8 @@ import difyRoute from '../lib/dify-route.js';
 
 const envKeys = ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'DIFY_API_URL', 'DIFY_API_KEY'];
 const originalEnv = Object.fromEntries(envKeys.map(key => [key, process.env[key]]));
+const originalFetch = globalThis.fetch;
+test.afterEach(() => { globalThis.fetch = originalFetch; });
 const userId = '22222222-2222-4222-8222-222222222222';
 const conversationId = '11111111-1111-4111-8111-111111111111';
 const todoIds = ['collect_surname', 'collect_generation', 'collect_origin', 'collect_dialect', 'collect_migration', 'collect_relics', 'analyze_location', 'match_intermediaries', 'contact_intermediaries'];
@@ -47,4 +49,44 @@ test('rejects oversized archive context', async () => {
   setup(); const res = makeRes(); let calls = 0; globalThis.fetch = async () => { calls++; return { ok: true, json: async () => ({}) }; };
   await difyRoute(req({ text: 'q', archive_context: { user_info: { surname: 'x'.repeat(20_001) } } }), res);
   assert.equal(res.result.statusCode, 400); assert.equal(calls, 0);
+});
+
+test('workspace chat resolves only the selected owned project and conversation context', async () => {
+  setup(); const calls = [];
+  const projectId = '33333333-3333-4333-8333-333333333333';
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), options });
+    if (String(url).endsWith('/auth/v1/user')) return { ok: true, json: async () => ({ id: userId, email: 'user@example.com', email_confirmed_at: 'yes' }) };
+    if (String(url).includes('/rest/v1/')) {
+      const parsed = new URL(url);
+      assert.equal(parsed.searchParams.get('owner_id'), `eq.${userId}`);
+      if (parsed.pathname.endsWith('/ancestry_projects')) {
+        assert.equal(parsed.searchParams.get('id'), `eq.${projectId}`);
+        return { ok: true, json: async () => [{ family_info: { surname: 'Selected project' }, research_tasks: [] }] };
+      }
+      assert.equal(parsed.searchParams.get('project_id'), `eq.${projectId}`);
+      assert.equal(parsed.searchParams.get('id'), `eq.${conversationId}`);
+      return { ok: true, json: async () => [{ dify_conversation_id: '' }] };
+    }
+    return streamResponse();
+  };
+  const res = makeRes();
+  await difyRoute(req({ text: 'q', workspace_project_id: projectId, workspace_conversation_id: conversationId,
+    conversation_id: conversationId, archive_context: { user_info: { surname: 'Other project' } } }), res);
+  const payload = JSON.parse(calls.at(-1).options.body);
+  assert.equal(payload.conversation_id, '');
+  assert.equal(JSON.parse(payload.inputs.archive_context).user_info.surname, 'Selected project');
+});
+
+test('missing workspace owner match prevents any Dify call', async () => {
+  setup(); let difyCalls = 0;
+  globalThis.fetch = async url => {
+    if (String(url).endsWith('/auth/v1/user')) return { ok: true, json: async () => ({ id: userId, email: 'user@example.com', email_confirmed_at: 'yes' }) };
+    if (String(url).includes('/rest/v1/')) return { ok: true, json: async () => [] };
+    difyCalls++; return streamResponse();
+  };
+  const res = makeRes();
+  await difyRoute(req({ text: 'q', workspace_project_id: userId, workspace_conversation_id: conversationId }), res);
+  assert.equal(res.result.statusCode, 404);
+  assert.equal(difyCalls, 0);
 });
