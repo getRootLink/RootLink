@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RootLink · 查找公开寻根机构</title>
+  <style>
+    :root{color-scheme:light;--paper:#f5efe3;--ink:#1a1208;--red:#8b2020;--gold:#b8860b}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.8}
+    header,main{max-width:780px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b8860b40}
+    a{color:var(--red);overflow-wrap:anywhere}button,input{font:inherit}button{cursor:pointer;border:1px solid #8b202050;border-radius:5px;padding:7px 16px;background:white;color:var(--red)}
+    h1{font-size:1.6rem;font-weight:600;color:var(--red)}h2,h3{font-size:1.1rem}p{margin:12px 0}form{background:#fff;padding:24px;border:1px solid #b8860b40;border-radius:8px}label{display:block;font-weight:600}input{display:block;width:100%;padding:10px;margin:8px 0 16px;border:1px solid #b8860b80;border-radius:4px}
+    form button{background:var(--red);color:white}small{display:block;color:#685b4e;margin-top:12px}#results{margin-top:24px}#results li,#results article{background:white;border:1px solid #b8860b40;border-radius:6px;padding:18px;margin:12px 0}#results ul,#results ol{padding:0;list-style:none}
+    #results a{display:inline-block;margin-right:12px}footer{color:#685b4e;font-size:.85rem;margin:28px 0}@media(max-width:480px){header,main{padding:16px}form{padding:18px}}
+  </style>
+</head>
+<body>
+  <header><a id="back" href="agent.html">← 返回寻根助手</a><button id="language" type="button">English</button></header>
+  <main>
+    <h1 id="title">查找公开寻根机构</h1>
+    <p id="intro">输入你已确认的祖籍省、市或县，查找图书馆、档案馆等公开查询入口。</p>
+    <form id="institutionForm">
+      <label id="locationLabel" for="location">已确认的祖籍地区</label>
+      <input id="location" name="location" type="text" maxlength="120" placeholder="例如：福建南安、广东新会、上海" autocomplete="off">
+      <button id="search" type="submit">查找机构</button>
+      <small id="privacy">这里只需地区名称，请勿填写姓名、邮箱或详细住址。查询在本页完成，不保存输入。</small>
+    </form>
+    <section id="results" aria-live="polite" aria-atomic="true"></section>
+    <footer id="note">这是人工整理的公开机构目录，覆盖地区有限。结果是查询起点，不代表已找到你的家谱或机构承诺受理。入口及服务以机构官方说明为准。</footer>
+  </main>
+  <script src="institutions.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      let lang = 'zh';
+      let searched = false;
+      const byId = id => document.getElementById(id);
+      const wording = {
+        zh: {back:'← 返回寻根助手',language:'English',title:'查找公开寻根机构',intro:'输入你已确认的祖籍省、市或县，查找图书馆、档案馆等公开查询入口。',locationLabel:'已确认的祖籍地区',search:'查找机构',privacy:'这里只需地区名称，请勿填写姓名、邮箱或详细住址。查询在本页完成，不保存输入。',note:'这是人工整理的公开机构目录，覆盖地区有限。结果是查询起点，不代表已找到你的家谱或机构承诺受理。入口及服务以机构官方说明为准。',placeholder:'例如：福建南安、广东新会、上海'},
+        en: {back:'← Back to RootLink',language:'中文',title:'Find public genealogy institutions',intro:'Enter a confirmed ancestral province, city, or county to find public library and archive resources.',locationLabel:'Confirmed ancestral region',search:'Find institutions',privacy:'Enter a region only. Do not include names, email addresses, or street addresses. Matching runs on this page and your input is not saved.',note:'This curated directory covers a limited set of regions. Results are starting points, and do not establish ancestry or guarantee service. Check the institution’s official information for access and availability.',placeholder:'For example: Fujian Nanan, Guangdong Xinhui, Shanghai'}
+      };
+      function render() {
+        if (searched) window.rootLinkInstitutions.render(byId('location').value, lang, byId('results'));
+      }
+      byId('institutionForm').addEventListener('submit', event => { event.preventDefault(); searched = true; render(); });
+      byId('language').addEventListener('click', () => {
+        lang = lang === 'zh' ? 'en' : 'zh';
+        document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+        document.title = 'RootLink · ' + wording[lang].title;
+        for (const id of ['back','language','title','intro','locationLabel','search','privacy','note']) byId(id).textContent = wording[lang][id];
+        byId('location').placeholder = wording[lang].placeholder;
+        render();
+      });
+    }());
+  </script>
+</body>
+</html>

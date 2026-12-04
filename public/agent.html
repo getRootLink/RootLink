@@ -189,6 +189,7 @@
       <button class="workspace-btn" id="conversationRenameBtn" type="button">✎</button>
       <button class="workspace-btn" id="conversationDeleteBtn" type="button">×</button>
     </div>
+    <a class="panel-toggle" href="institutions.html" target="_blank" rel="noopener noreferrer" id="institutionsLink" style="text-decoration:none">查找机构</a>
     <button class="panel-toggle" onclick="toggleLanguage()" id="langBtn">中文</button>
     <button class="panel-toggle" onclick="togglePanel()" id="panelBtn">
       📋 寻根档案 <span class="badge" id="todoBadge"></span>
@@ -426,6 +427,7 @@ async function saveToServer() {
     document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
     document.title = currentLang === 'zh' ? 'RootLink-打通全球华人的寻根连接网络' : 'RootLink · Find Your Ancestral Roots';
     const langBtn = document.getElementById('langBtn'); if (langBtn) langBtn.textContent = currentLang === 'en' ? '中文' : 'EN';
+    const institutionsLink = document.getElementById('institutionsLink'); if (institutionsLink) institutionsLink.textContent = currentLang === 'en' ? 'Find institutions' : '查找机构';
     const back = document.getElementById('backLink'); if (back) back.textContent = t('back');
     const logoSub = document.getElementById('logoSub'); if (logoSub) logoSub.textContent = t('tagline');
     const status = document.getElementById('statusText'); if (status) status.innerHTML = `<span class="dot"></span>${t('online')}`;

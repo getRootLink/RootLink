@@ -6,6 +6,7 @@
 
 - public/index.html：首页及邮件登录。根目录 index.html 为保留副本，修改时同步。
 - public/agent.html：寻根对话、档案和行动清单。
+- public/institutions.html、public/institutions.js：公开机构目录与地区匹配，从助手顶部“查找机构”进入。用户手动填写已确认祖籍，浏览器本地匹配，不保存或发送输入。
 - api/chat.js：选择 AI 后端；lib/dify-route.js、lib/dify-chat.js：验证登录并调用 Dify。
 - api/save.js、api/load.js、lib/archive-auth.js：验证身份后保存或读取当前用户档案。
 - vercel.json：发布 public 目录并配置 API 路由。
@@ -34,6 +35,8 @@
 5. 故障时在 Vercel 选择此前验收通过的部署回滚并复验。代码回滚不能恢复数据库或 Dify 配置，需单独保留备份。
 
 环境变量修改后需重新部署才生效。
+
+公开机构目录不需要额外密钥，提供官方入口、来源和服务说明。未覆盖地区显示全国查询起点，不表示找到家谱或机构承诺受理。它独立于 Dify 自动回复，也不执行实时网页搜索。目录来源变化时更新 public/institutions.js；实时搜索供应商需另行选择，Tavily 仅是候选方案。
 
 ## 登录与验收
 
