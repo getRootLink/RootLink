@@ -552,7 +552,7 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--paper);color:var(--i
       onkeydown="if(event.key==='Enter') sendOtp()">
     <button onclick="sendOtp()"
       style="width:100%;height:50px;background:linear-gradient(135deg,var(--accent),#9a7040);color:#fff;border:none;border-radius:14px;font-family:'Noto Sans SC',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:14px;">
-      发送验证码
+      发送登录邮件
     </button>
     <p style="font-size:11px;color:#c8c1b6;margin-top:14px;text-align:center;">登录即表示同意
       <span style="color:var(--jade);cursor:pointer;">用户协议</span> 和
@@ -567,10 +567,10 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--paper);color:var(--i
     <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
   </div>
   <h2 style="font-family:'Noto Serif SC',serif;font-size:26px;font-weight:900;margin-bottom:8px;">请查收邮件</h2>
-  <p id="otp-hint" style="font-size:14px;color:#8a8178;margin-bottom:28px;">验证码已发送</p>
+  <p id="otp-hint" style="font-size:14px;color:#8a8178;margin-bottom:28px;">请点击邮件中的登录链接；如果邮件包含验证码，也可在下方输入。</p>
   <div style="background:var(--card);border-radius:20px;padding:28px;box-shadow:var(--shadow-md);text-align:left;">
-    <label style="font-size:12px;font-weight:600;color:#7a7168;display:block;margin-bottom:6px;">6位验证码</label>
-    <input id="otp-input" type="text" placeholder="请输入验证码" maxlength="6"
+    <label style="font-size:12px;font-weight:600;color:#7a7168;display:block;margin-bottom:6px;">邮箱验证码（如邮件中提供）</label>
+    <input id="otp-input" type="text" placeholder="邮件有验证码时填写" autocomplete="one-time-code"
       style="width:100%;height:48px;border:1.5px solid var(--mist);border-radius:12px;padding:0 16px;font-family:'Noto Sans SC',sans-serif;font-size:20px;letter-spacing:8px;text-align:center;background:var(--paper);outline:none;box-sizing:border-box;"
       onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--mist)'"
       onkeydown="if(event.key==='Enter') verifyOtp()">
@@ -701,6 +701,7 @@ function applyHomeLanguage(){
   const countryLabels={
     '全部':'All',
     '马来西亚':'Malaysia',
+    '台湾':'Taiwan',
     '印尼':'Indonesia',
     '泰国':'Thailand',
     '美国':'United States',
@@ -1084,9 +1085,9 @@ function applyHomeLanguage(){
   const profile=document.querySelector('#sec-profile');
   if(profile){
     const emailStep=profile.querySelector('#step-email');
-    if(emailStep){ const h=emailStep.querySelector('h2'); if(h)h.textContent='Start Your Root-Seeking Journey'; const p=emailStep.querySelector('p'); if(p)p.textContent='Enter your email to begin. New users will be registered automatically.'; const label=emailStep.querySelector('label'); if(label)label.textContent='Email address'; const inp=emailStep.querySelector('#email-input'); if(inp)inp.placeholder='Enter your email'; const btn=emailStep.querySelector('button'); if(btn)btn.textContent='Send verification code'; const terms=emailStep.querySelector('p[style*="font-size:11px"]'); if(terms)terms.innerHTML='By signing in, you agree to the <span style="color:var(--jade);cursor:pointer;">Terms of Service</span> and <span style="color:var(--jade);cursor:pointer;">Privacy Policy</span>.'; }
+    if(emailStep){ const h=emailStep.querySelector('h2'); if(h)h.textContent='Start Your Root-Seeking Journey'; const p=emailStep.querySelector('p'); if(p)p.textContent='Enter your email to begin. New users will be registered automatically.'; const label=emailStep.querySelector('label'); if(label)label.textContent='Email address'; const inp=emailStep.querySelector('#email-input'); if(inp)inp.placeholder='Enter your email'; const btn=emailStep.querySelector('button'); if(btn)btn.textContent='Send sign-in email'; const terms=emailStep.querySelector('p[style*="font-size:11px"]'); if(terms)terms.innerHTML='By signing in, you agree to the <span style="color:var(--jade);cursor:pointer;">Terms of Service</span> and <span style="color:var(--jade);cursor:pointer;">Privacy Policy</span>.'; }
     const otp=profile.querySelector('#step-otp');
-    if(otp){ const h=otp.querySelector('h2'); if(h)h.textContent='Check Your Email'; const hint=otp.querySelector('#otp-hint'); if(hint)hint.textContent='We sent you a verification code.'; const label=otp.querySelector('label'); if(label)label.textContent='6-digit verification code'; const inp=otp.querySelector('#otp-input'); if(inp)inp.placeholder='Enter code'; const btn=otp.querySelector('button'); if(btn)btn.textContent='Sign in'; const p=otp.querySelector('p'); if(p)p.innerHTML='Didn\u0027t receive it? <span onclick="resendOtp()" style="color:var(--accent);cursor:pointer;font-weight:600;">Resend</span> &nbsp;·&nbsp; <span onclick="backToEmail()" style="color:#b0a99e;cursor:pointer;">Change email</span>'; }
+    if(otp){ const h=otp.querySelector('h2'); if(h)h.textContent='Check Your Email'; const hint=otp.querySelector('#otp-hint'); if(hint)hint.textContent='Click the sign-in link in your email. If it includes a code, you can enter it below instead.'; const label=otp.querySelector('label'); if(label)label.textContent='Email code (if provided)'; const inp=otp.querySelector('#otp-input'); if(inp)inp.placeholder='Enter code if included in email'; const btn=otp.querySelector('button'); if(btn)btn.textContent='Sign in'; const p=otp.querySelector('p[style*="text-align:center"]'); if(p)p.innerHTML='Didn\u0027t receive it? <span onclick="resendOtp()" style="color:var(--accent);cursor:pointer;font-weight:600;">Resend</span> &nbsp;·&nbsp; <span onclick="backToEmail()" style="color:#b0a99e;cursor:pointer;">Change email</span>'; }
     const pv=profile.querySelector('#profile-view');
     if(pv){ const h=pv.querySelector('h2'); if(h)h.textContent='My Root-Seeking Archive'; const desc=h?.nextElementSibling; if(desc)desc.textContent='Chen · Shishi (石狮), Fujian (estimated) · Third generation'; const prog=[...pv.querySelectorAll('span')].find(x=>x.textContent.trim()==='寻根进度'); if(prog)prog.textContent='Progress'; const steps=[...pv.querySelectorAll('div')].filter(x=>['基础信息录入','AI亲缘地初步推理','补充详细线索','匹配中间人','建立宗亲联系','规划回乡行程'].includes(x.textContent.trim())); const stepLabels=['Basic information added','Initial AI origin estimate','Add detailed clues','Match with an intermediary','Connect with relatives / clan network','Plan a return visit']; steps.forEach((x,i)=>{if(stepLabels[i]){const icon=x.firstElementChild; x.textContent=''; if(icon)x.appendChild(icon); x.append(document.createTextNode(' '+stepLabels[i]));}}); const menuLabels=['My Family Archive','Conversation History','Privacy & Security','App Settings','Log Out']; const menuDivs=[...pv.querySelectorAll('.group-card > div[style*="flex:1"]')]; menuDivs.forEach((x,i)=>{if(menuLabels[i])x.textContent=menuLabels[i];}); }
   }
@@ -1118,12 +1119,23 @@ _sb.auth.getSession().then(({ data: { session } }) => {
   if (session) _showProfile(session.user.email);
 });
 
+// A mail link may complete sign-in in another tab. Keep this tab in sync.
+_sb.auth.onAuthStateChange((_event, session) => {
+  if (session) _showProfile(session.user.email);
+  else {
+    document.getElementById('profile-view').style.display = 'none';
+    document.getElementById('login-view').style.display = 'block';
+  }
+});
+
 // 发送验证码
 async function sendOtp() {
   const email = document.getElementById('email-input').value.trim();
   if (!email || !email.includes('@')) { alert(currentLang==='en'?'Please enter a valid email address.':'请输入有效的邮箱地址'); return; }
-  const btn = event.target;
+  const btn = document.querySelector('#step-email button');
+  if (btn.disabled) return;
   btn.textContent = currentLang==='en'?'Sending…':'发送中…'; btn.disabled = true;
+  try {
   const { error } = await _sb.auth.signInWithOtp({ 
   email,
   options: {
@@ -1132,11 +1144,16 @@ async function sendOtp() {
 });
   if (error) {
     alert((currentLang==='en'?'Failed to send: ':'发送失败：') + error.message);
-    btn.textContent = currentLang==='en'?'Send code':'发送验证码'; btn.disabled = false;
   } else {
-    document.getElementById('otp-hint').textContent = currentLang==='en' ? `Email sent to ${email}. First-time users should click the confirmation link in the email; later logins will receive a verification code directly.` : '邮件已发送至 ' + email + '。首次注册请点击邮件中的确认链接，之后登录将直接发送验证码。';
+    document.getElementById('otp-hint').textContent = currentLang==='en' ? `Email sent to ${email}. Click the sign-in link in the email. If it includes a code, you can enter it below instead.` : '邮件已发送至 ' + email + '。请点击邮件中的登录链接；如果邮件包含验证码，也可在下方输入。';
     document.getElementById('step-email').style.display = 'none';
     document.getElementById('step-otp').style.display = 'block';
+  }
+  } catch {
+    alert(currentLang==='en'?'Unable to send the email. Please try again.':'登录邮件发送失败，请重试。');
+  } finally {
+    btn.textContent = currentLang==='en'?'Send sign-in email':'发送登录邮件';
+    btn.disabled = false;
   }
 }
 
@@ -1145,8 +1162,10 @@ async function verifyOtp() {
   const email = document.getElementById('email-input').value.trim();
   const otp = document.getElementById('otp-input').value.trim();
   if (!otp) { alert(currentLang==='en'?'Please enter the verification code.':'请输入验证码'); return; }
-  const btn = event.target;
+  const btn = document.querySelector('#step-otp button');
+  if (btn.disabled) return;
   btn.textContent = currentLang==='en'?'Verifying…':'验证中…'; btn.disabled = true;
+  try {
   const { data, error } = await _sb.auth.verifyOtp({ 
     email, 
     token: otp, 
@@ -1160,17 +1179,31 @@ if (data?.session) {
   }
   if (error) {
     alert(currentLang==='en'?'The code is incorrect or expired. Please try again.':'验证码错误或已过期，请重试');
-    btn.textContent = currentLang==='en'?'Sign in':'确认登录'; btn.disabled = false;
   } else {
-    _showProfile(data.user.email);
+    if (data?.session && data?.user) _showProfile(data.user.email);
+    else alert(currentLang==='en'?'Sign-in was not completed. Please try again.':'登录未完成，请重试。');
+  }
+  } catch {
+    alert(currentLang==='en'?'Unable to verify the code. Please try again.':'验证码验证失败，请重试。');
+  } finally {
+    btn.textContent = currentLang==='en'?'Sign in':'确认登录';
+    btn.disabled = false;
   }
 }
 
 // 重新发送
 async function resendOtp() {
   const email = document.getElementById('email-input').value.trim();
-  await _sb.auth.signInWithOtp({ email });
-  alert(currentLang==='en'?'The verification code has been resent.':'验证码已重新发送，请查收');
+  try {
+    const { error } = await _sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (error) {
+      alert(currentLang==='en'?'Unable to resend the email. Please try again later.':'登录邮件重发失败，请稍后重试。');
+      return;
+    }
+    alert(currentLang==='en'?'Sign-in email resent. Check for a sign-in link or a code.':'登录邮件已重新发送，请查收邮件中的登录链接或验证码。');
+  } catch {
+    alert(currentLang==='en'?'Unable to resend the email. Please try again later.':'登录邮件重发失败，请稍后重试。');
+  }
 }
 
 // 返回修改邮箱
@@ -1190,7 +1223,13 @@ function _showProfile(email) {
 
 // 退出登录
 async function doLogout() {
-  await _sb.auth.signOut();
+  try {
+    const { error } = await _sb.auth.signOut();
+    if (error) throw error;
+  } catch {
+    alert(currentLang==='en'?'Unable to sign out. Please try again.':'退出失败，请重试。');
+    return;
+  }
   document.getElementById('profile-view').style.display = 'none';
   document.getElementById('login-view').style.display = 'block';
   document.getElementById('step-otp').style.display = 'none';

@@ -1,16 +1,54 @@
-# rootlink部署说明
+# RootLink 部署说明
 
-## 文件结构
-```
-xungen-vercel/
-├── api/
-│   └── chat.js          # 后端，转发请求到扣子API
-├── public/
-│   └── index.html# 前端界面
-|   └── agent.html# agent界面
-|   └── images# 图片库
-└── vercel.json          # Vercel配置
-```
+更新：2026-12-04。团队仓库 getRootLink/RootLink，网站运行在 Vercel；AI 使用 Dify，登录和档案使用团队 Supabase。
 
-项目部署于github，托管于vercel，建立了公开可访问域名getrootlink
-由surpase推进登陆数据库等
+## 文件
+
+- public/index.html：首页及邮件登录。根目录 index.html 为保留副本，修改时同步。
+- public/agent.html：寻根对话、档案和行动清单。
+- api/chat.js：选择 AI 后端；lib/dify-route.js、lib/dify-chat.js：验证登录并调用 Dify。
+- api/save.js、api/load.js、lib/archive-auth.js：验证身份后保存或读取当前用户档案。
+- vercel.json：发布 public 目录并配置 API 路由。
+
+## 环境变量
+
+在 Vercel 项目 Settings → Environment Variables 配置。高权限密钥只放服务端，不提交到 GitHub。
+
+| 名称 | 内容 |
+| --- | --- |
+| CHAT_BACKEND | 生产为 dify |
+| DIFY_API_URL | 团队 Dify API 基础地址，含 /v1 |
+| DIFY_API_KEY | 已发布助手 API 密钥，仅服务端 |
+| SUPABASE_URL | 团队项目 URL |
+| SUPABASE_SERVICE_KEY | service_role 密钥，仅服务端 |
+| COZE_TOKEN | 旧扣子通道凭据，Dify 通道不依赖它 |
+
+网页另有公开的 Supabase URL、publishable key。更换项目时核对首页、助手和服务端变量是否指向同一项目。
+
+## 更新与回滚
+
+1. 先与远程最新代码同步，保留本地尚未提交的改动，再在分支修改。
+2. 执行 node --test tests/*.test.mjs。本地测试不访问线上数据库。
+3. 提交 PR，检查后合并。核对 Vercel 部署的分支、提交以及 Ready 状态。
+4. 用获授权测试账号检查邮件登录、对话、保存和刷新恢复；双账号隔离单独验收。
+5. 故障时在 Vercel 选择此前验收通过的部署回滚并复验。代码回滚不能恢复数据库或 Dify 配置，需单独保留备份。
+
+环境变量修改后需重新部署才生效。
+
+## 登录与验收
+
+邮件可能提供登录链接或验证码，由 Supabase 模板决定。网页说明两种入口，不承诺下一次登录一定收到验证码。Supabase Auth 的 Site URL 和 Redirect URLs 应匹配实际站点。
+
+档案接口依服务端核验的邮箱读取旧档案，不信任客户端 owner。本地双账号模拟通过不等于生产隔离、RLS 或 Storage 权限验收。
+
+多寻根项目、多独立对话及重命名、删除已实现。团队数据库已于 2026-12-04 建立工作区结构；网页和 API 的发布状态以实际 Vercel 部署为准。腾讯云后端、正式域名交接另行核对。
+
+## 多项目版本上线顺序
+
+1. 在目标团队数据库演练 `migrations/20261204_workspace.sql`，回滚后核对结果，再正式执行。工作区需要新建两张表和两个事务函数，不能先只发布网页。
+2. 两张表启用并强制 RLS，登录用户只能访问自己的行；事务函数仅授权服务端 service_role。原 archives 表保留，首个工作区由服务端原子导入旧档案，不删除旧记录。
+3. 发布 `api/workspace.js`、`lib/workspace.js`、新的 Dify 路由、`public/workspace.js`、助手页面和更新后的 `vercel.json`。
+4. 在测试部署确认创建两个项目、项目间切换、同项目两个独立对话、重命名与删除、任务勾选后刷新恢复。账号隔离本地模拟已通过，生产仍需获授权的两个账号执行。
+5. 团队数据库建表已演练通过并正式提交；两张表的 RLS、FORCE RLS 已开启，原有 9 个用户、18 份档案数量未变。本地测试不等同于真实账号的线上操作检查。
+
+回滚到旧版网页/API 时保留新表和旧 archives，避免通过删表回滚丢失新会话。工作区的新数据不会自动同步回旧 archives；回滚前应导出新对话，或修复后继续使用新版本。
