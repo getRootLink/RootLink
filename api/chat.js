@@ -1,4 +1,15 @@
+import difyRoute from '../lib/dify-route.js';
+
 export default async function handler(req, res) {
+  // Switch only after the Dify application and its server key are ready.
+  if (process.env.CHAT_BACKEND === 'dify') return difyRoute(req, res);
+  if (process.env.CHAT_BACKEND && process.env.CHAT_BACKEND !== 'coze') {
+    return res.status(503).json({ error: 'Chat backend is not configured' });
+  }
+  return cozeHandler(req, res);
+}
+
+async function cozeHandler(req, res) {
   // Allow CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
