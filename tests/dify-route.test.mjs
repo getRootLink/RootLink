@@ -32,6 +32,20 @@ test('uses verified UUID as Dify user and forwards bounded archive context', asy
   const res = makeRes(); await difyRoute(req({ text: 'q', session_id: 'client-controlled', conversation_id: conversationId, lang: 'zh', archive_context: { user_info: { surname: 'Lin' }, todos: [] } }), res);
   assert.equal(res.result.statusCode, null); const dify = calls.at(-1); const body = JSON.parse(dify.options.body);
   assert.equal(body.user, userId); assert.equal(body.conversation_id, conversationId); assert.equal(body.inputs.lang, 'zh'); assert.equal(body.inputs.archive_context, JSON.stringify({ user_info: { surname: 'Lin' }, todos: [] }));
+  assert.match(body.query, /Reply to the user in Chinese/); assert.match(body.query, /\n\nq$/);
+});
+
+test('chooses the current turn language while preserving the UI fallback', async () => {
+  setup(); const calls = [];
+  globalThis.fetch = async (url, options = {}) => { calls.push({ url: String(url), options }); if (String(url).endsWith('/auth/v1/user')) return { ok: true, json: async () => ({ id: userId, email: 'user@example.com', email_confirmed_at: 'yes' }) }; return streamResponse(); };
+  for (const [text, uiLang, expected] of [['Please answer in Chinese', 'en', 'zh'], ['请用英文回答', 'zh', 'en'], ['你好，帮我找祖籍', 'en', 'zh'], ['Can you help me?', 'zh', 'en'], ['?', 'zh', 'zh']]) {
+    calls.length = 0;
+    const res = makeRes(); await difyRoute(req({ text, lang: uiLang }), res);
+    const body = JSON.parse(calls.at(-1).options.body);
+    assert.equal(body.inputs.lang, expected, text);
+    assert.match(body.query, new RegExp(`Reply to the user in ${expected === 'zh' ? 'Chinese' : 'English'}`));
+    assert.equal(body.query.endsWith(`\n\n${text}`), true);
+  }
 });
 
 test('rejects invalid request fields before auth and requires explicit Dify configuration', async () => {
