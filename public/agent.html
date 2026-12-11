@@ -9,6 +9,7 @@
   :root{--ink:#1a1208;--paper:#f5efe3;--warm:#c8956c;--gold:#b8860b;--red:#8b2020;--shadow:rgba(26,18,8,0.12);}
   *{margin:0;padding:0;box-sizing:border-box;}
   body{background:var(--paper);color:var(--ink);font-family:'Noto Sans SC',sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+  body.auth-pending > header, body.auth-pending > .app-body{display:none;}
   body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(ellipse at 20% 50%,rgba(200,149,108,.08) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(139,32,32,.05) 0%,transparent 50%);pointer-events:none;z-index:0;}
   body::after{content:'';position:fixed;left:0;top:0;bottom:0;width:4px;background:linear-gradient(to bottom,transparent,var(--red),var(--gold),var(--red),transparent);opacity:.4;z-index:100;}
 
@@ -158,7 +159,7 @@
   @media(max-width:850px){.logo-sub{display:none}.workspace-bar{order:5;width:100%;max-width:none}.header-right{flex-wrap:wrap;justify-content:flex-end;gap:.35rem}.workspace-select{flex:1;max-width:none}.status-dot{display:none}}
 </style>
 </head>
-<body>
+<body class="auth-pending">
 <header>
   <a href="/index.html" id="backLink" style="
     display:flex;align-items:center;gap:4px;
@@ -290,10 +291,21 @@ async function archiveHeaders() {
     'https://iedjjzvhxbvkhqwmaasz.supabase.co',
     'sb_publishable_5x0yXGpXxbBs65uHH7iH9w_K3rBGS8q'
   );
+  const workspaceEmbedded = !!window.location && window.parent !== window &&
+    new URLSearchParams(window.location.search).get('embedded') === '1';
+  function notifyWorkspaceHome(type) {
+    if (workspaceEmbedded) window.parent.postMessage({ type }, window.location.origin);
+  }
   var archiveInitialization = _sb.auth.getSession().then(async ({ data: { session }, error }) => {
     if (error) throw error;
+    if (!session) {
+      if (workspaceEmbedded) notifyWorkspaceHome('rootlink:workspace-sign-in');
+      else window.location?.replace('/?workspace=1');
+      return;
+    }
     if (session) {
       currentUser = session.user;
+      document.body?.classList.remove('auth-pending');
       if (window.workspaceScriptReady) await window.workspaceScriptReady;
       if (typeof window.loadFromServer === 'function') await window.loadFromServer();
       else await loadFromServer();
@@ -756,6 +768,7 @@ async function saveToServer() {
 
   async function sendMessage() {
     await archiveInitialization;
+    if (!currentUser) return;
     if (window.rootLinkWorkspace && (!window.rootLinkWorkspace.ready || window.rootLinkWorkspace.paused || window.rootLinkWorkspace.operationInFlight || window.rootLinkWorkspace.saveInFlight || window.rootLinkWorkspace.saveQueued || !window.rootLinkWorkspace.projectId || !window.rootLinkWorkspace.conversationId)) {
       showError(currentLang === 'zh' ? '工作区尚未准备好，已暂停发送。' : 'Workspace is not ready; sending is paused.');
       return;
@@ -1025,6 +1038,23 @@ async function saveToServer() {
   }
 
   applyLanguage();
+  if (workspaceEmbedded) {
+    document.getElementById('backLink').addEventListener('click', event => {
+      event.preventDefault();
+      notifyWorkspaceHome('rootlink:workspace-close');
+    });
+    window.addEventListener('message', event => {
+      if (event.origin !== window.location.origin || event.source !== window.parent || !currentUser) return;
+      if (event.data?.type !== 'rootlink:workspace-draft' || typeof event.data.text !== 'string') return;
+      const input = document.getElementById('input');
+      input.value = event.data.text;
+      autoResize(input);
+      input.focus();
+    });
+    void archiveInitialization.then(() => {
+      if (currentUser) notifyWorkspaceHome('rootlink:workspace-ready');
+    });
+  }
 </script>
 <script src="workspace.js"></script>
 </body>
