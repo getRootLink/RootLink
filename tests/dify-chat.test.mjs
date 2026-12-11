@@ -18,6 +18,7 @@ test('buffers split message chunks and emits validated structured JSON after mes
   await streamDifyChat({ userId: 'verified-user', query: 'find roots', lang: 'zh', archiveContext: { familyInfo: {} }, response: res, fetchImpl: async (url, options) => { call = { url, options }; return upstream(split); } });
   assert.equal(call.url, 'https://dify.example/v1/chat-messages');
   assert.equal(JSON.parse(call.options.body).inputs.archive_context, JSON.stringify({ familyInfo: {} }));
+  assert.equal(JSON.parse(call.options.body).query, '[RootLink reply-language instruction: Reply to the user in Chinese. Keep the existing RootLink JSON/workflow output schema exactly; translate only user-facing text fields.]\n\nfind roots');
   assert.equal(JSON.parse(res.result.chunks[0].match(/^data: (.*)\n/)[1]).type, 'answer');
   assert.equal(JSON.parse(res.result.chunks[1].match(/^data: (.*)\n/)[1]).type, 'done');
 });
